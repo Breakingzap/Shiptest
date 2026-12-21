@@ -35,8 +35,8 @@
 /obj/item/wallframe/light_fixture/try_build(turf/on_wall, user)
 	if(!..())
 		return
-	var/area/A = get_area(user)
-	if(!IS_DYNAMIC_LIGHTING(A))
+	var/area/user_area = get_area(user)
+	if(!user_area.static_lighting)
 		to_chat(user, span_warning("You cannot place [src] in this area!"))
 		return
 	return TRUE
@@ -207,8 +207,9 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/light_construct/small, 28)
 // the standard tube light fixture
 /obj/machinery/light
 	name = "light fixture"
-	icon = 'icons/obj/lighting.dmi'
-	var/base_state = "tube"		// base description and icon_state
+	icon = 'icons/obj/wallmounts/lights.dmi'
+	// base description and icon_state
+	var/base_state = "tube"
 	icon_state = "tube-on"
 	desc = "A lighting fixture."
 	layer = BELOW_OBJ_LAYER
@@ -271,6 +272,11 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/structure/light_construct/small, 28)
 	if(is_wallmounted)
 		ADD_TRAIT(src, TRAIT_WALLMOUNTED, type)
 
+/obj/machinery/light/Move()
+	if(status != LIGHT_BROKEN)
+		break_light_tube(1)
+	return ..()
+
 MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/light, 32)
 
 /obj/machinery/light/broken
@@ -305,11 +311,6 @@ MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/light/small, 28)
 	icon_state = "bulb-broken"
 
 MAPPING_DIRECTIONAL_HELPERS(/obj/machinery/light/small/broken, 28)
-
-/obj/machinery/light/Move()
-	if(status != LIGHT_BROKEN)
-		break_light_tube(1)
-	return ..()
 
 /obj/machinery/light/built
 	icon_state = "tube-empty"

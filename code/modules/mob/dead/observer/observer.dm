@@ -166,6 +166,10 @@ GLOBAL_VAR_INIT(observer_default_invisibility, INVISIBILITY_OBSERVER)
 	if(mind && mind.current)
 		mind.current.med_hud_set_status()
 
+	// strip images from ghosts' clients while we can still find them
+	for(var/mob/dead/observer/other_ghost in GLOB.player_list)
+		other_ghost.client?.images -= list(ghostimage_default, ghostimage_simple)
+
 	GLOB.ghost_images_default -= ghostimage_default
 	QDEL_NULL(ghostimage_default)
 
@@ -931,7 +935,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 
 
 // Ghosts have no momentum, being massless ectoplasm
-/mob/dead/observer/Process_Spacemove(movement_dir)
+/mob/dead/observer/Process_Spacemove(movement_dir, continuous_move = FALSE)
 	return 1
 
 /mob/dead/observer/vv_edit_var(var_name, var_value)

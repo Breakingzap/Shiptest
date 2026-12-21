@@ -192,8 +192,8 @@
  * * ignored_mob (optional) doesn't show any message to a given mob if TRUE.
  */
 /atom/proc/visible_message(message, self_message, blind_message, vision_distance = DEFAULT_MESSAGE_RANGE, list/ignored_mobs, visible_message_flags = NONE, separation = " ")
-	var/turf/T = get_turf(src)
-	if(!T)
+	var/turf/source_turf = get_turf(src)
+	if(!source_turf)
 		return
 
 	if(!islist(ignored_mobs))
@@ -204,24 +204,25 @@
 	if(self_message)
 		hearers -= src
 
-	for(var/mob/M in hearers)
-		if(!M.client)
+	for(var/mob/listener in hearers)
+		if(!listener.client)
 			continue
 
 		var/msg = message
 
 		//This entire if/else chain could be in two lines but isn't for readibilties sake.
-		if(M.see_invisible < invisibility)//if src is invisible to M
+		if(listener.see_invisible < invisibility)//if src is invisible to listener
 			msg = blind_message
-		else if(T != loc && T != src) //if src is inside something and not a turf.
+		else if(source_turf != loc && source_turf != src) //if src is inside something and not a turf.
 			msg = blind_message
-		else if(T.lighting_object && T.lighting_object.invisibility <= M.see_invisible && T.is_softly_lit()) //if it is too dark.
+		else if(source_turf.lighting_object && source_turf.lighting_object.invisibility <= listener.see_invisible && source_turf.is_softly_lit()) //if it is too dark.
 			msg = blind_message
 		else if(visible_message_flags & EMOTE_MESSAGE)
 			var/shown_name = name
-			if(M.mind?.guestbook && ishuman(src))
+			if(listener.mind?.guestbook && ishuman(src))
 				var/mob/living/carbon/human/human_source = src
-				var/known_name = M.mind.guestbook.get_known_name(M, src, human_source.get_face_name())
+				var/face_name = isobserver(listener) ? human_source.real_name : human_source.get_face_name()
+				var/known_name = listener.mind.guestbook.get_known_name(listener, src, face_name)
 				if(known_name)
 					shown_name = known_name
 
@@ -230,10 +231,10 @@
 		if(!msg)
 			continue
 
-		if(visible_message_flags & EMOTE_MESSAGE && runechat_prefs_check(M, visible_message_flags))
-			M.create_chat_message(src, raw_message = message, runechat_flags = visible_message_flags)
+		if(visible_message_flags & EMOTE_MESSAGE && runechat_prefs_check(listener, visible_message_flags))
+			listener.create_chat_message(src, raw_message = message, runechat_flags = visible_message_flags)
 
-		M.show_message(msg, MSG_VISUAL, blind_message, MSG_AUDIBLE)
+		listener.show_message(msg, MSG_VISUAL, blind_message, MSG_AUDIBLE)
 
 
 ///Adds the functionality to self_message.
@@ -323,7 +324,7 @@
 	return null
 
 ///Is the mob incapacitated
-/mob/proc/incapacitated(ignore_restraints = FALSE, ignore_grab = FALSE, check_immobilized = FALSE)
+/mob/proc/is_incapacitated(ignore_restraints = FALSE, ignore_grab = FALSE, check_immobilized = FALSE)
 	return
 
 /**
@@ -490,7 +491,8 @@
 	if(is_blind() && !blind_examine_check(examinify)) //blind people see things differently (through touch)
 		return
 
-	face_atom(examinify)
+	if(examinify != src)
+		face_atom(examinify)
 
 	var/list/result
 	if(client)
@@ -524,7 +526,7 @@
 
 /mob/living/blind_examine_check(atom/examined_thing)
 	//need to be next to something and awake
-	if(!in_range(examined_thing, src) || incapacitated())
+	if(!in_range(examined_thing, src) || is_incapacitated())
 		to_chat(src, span_warning("Something is there, but you can't see it!"))
 		return FALSE
 	//also neeed an empty hand, and you can only initiate as many examines as you have hands
@@ -653,7 +655,7 @@
 	if(ismecha(loc))
 		return
 
-	if(incapacitated())
+	if(is_incapacitated())
 		return
 
 	var/obj/item/I = get_active_held_item()
@@ -673,7 +675,7 @@
 		var/obj/mecha/mech = loc
 		return mech.handle_unique_action(src)
 
-	if(incapacitated())
+	if(is_incapacitated())
 		return
 
 	var/obj/item/I = get_active_held_item()
@@ -713,7 +715,7 @@
 
 	if(ismecha(loc))
 		return
-	if(incapacitated())
+	if(is_incapacitated())
 		return
 
 	var/obj/item/I = get_active_held_item()
@@ -877,12 +879,6 @@
 		var/t1 = text("window=[href_list["mach_close"]]")
 		unset_machine()
 		src << browse(null, t1)
-
-	if(href_list["flavor_more"])
-		var/datum/browser/popup = new(usr, "[name]'s flavor text", "[name]'s Flavor Text (expanded)", 500, 200)
-		popup.set_content(text("<HTML><HEAD><TITLE>[]</TITLE></HEAD><BODY><TT>[]</TT></BODY></HTML>", "[name]'s flavor text (expanded)", replacetext(flavor_text, "\n", "<BR>")))
-		popup.open()
-		return
 
 	if(user != src)
 		if(href_list["item"] && user.canUseTopic(src, BE_CLOSE, NO_DEXTERITY))
@@ -1374,7 +1370,7 @@
 	VV_DROPDOWN_OPTION(VV_HK_DIRECT_CONTROL, "Assume Direct Control")
 	VV_DROPDOWN_OPTION(VV_HK_GIVE_DIRECT_CONTROL, "Give Direct Control")
 	VV_DROPDOWN_OPTION(VV_HK_OFFER_GHOSTS, "Offer Control to Ghosts")
-	if(ai_controller)
+	if(istype(ai_controller, /datum/ai_controller/basic_controller))
 		VV_DROPDOWN_OPTION(VV_HK_AI_SET_HOME, "Set AI Home")
 
 /mob/vv_do_topic(list/href_list)
@@ -1430,7 +1426,9 @@
 	if(href_list[VV_HK_AI_SET_HOME])
 		if(!check_rights(R_DEBUG))
 			return
-		ai_controller?.admin_set_home(usr)
+		var/datum/ai_controller/basic_controller/basic_controller = ai_controller
+		if(istype(basic_controller))
+			basic_controller.admin_set_home(usr)
 
 /**
  * extra var handling for the logging var

@@ -49,7 +49,7 @@
 	if(isliving(target))
 		if(ranged_cooldown <= world.time && attack_state == MOOK_ATTACK_NEUTRAL)
 			var/mob/living/L = target
-			if(L.incapacitated())
+			if(L.is_incapacitated())
 				WarmupAttack(forced_slash_combo = TRUE)
 				return
 			WarmupAttack()
@@ -69,7 +69,7 @@
 /mob/living/simple_animal/hostile/jungle/mook/proc/WarmupAttack(forced_slash_combo = FALSE)
 	if(attack_state == MOOK_ATTACK_NEUTRAL && target)
 		attack_state = MOOK_ATTACK_WARMUP
-		walk(src,0)
+		GLOB.move_manager.stop_looping(src)
 		update_icons()
 		if(prob(50) && get_dist(src,target) <= 3 || forced_slash_combo)
 			addtimer(CALLBACK(src, PROC_REF(SlashCombo)), ATTACK_INTERMISSION_TIME)
@@ -133,7 +133,7 @@
 			if(target)
 				if(isliving(target))
 					var/mob/living/L = target
-					if(L.incapacitated() && L.stat != DEAD)
+					if(L.is_incapacitated() && L.stat != DEAD)
 						addtimer(CALLBACK(src, PROC_REF(WarmupAttack), TRUE), ATTACK_INTERMISSION_TIME)
 						return
 			addtimer(CALLBACK(src, PROC_REF(WarmupAttack)), ATTACK_INTERMISSION_TIME)
@@ -189,7 +189,7 @@
 /mob/living/simple_animal/hostile/jungle/mook/OpenFire()
 	if(isliving(target))
 		var/mob/living/L = target
-		if(L.incapacitated())
+		if(L.is_incapacitated())
 			return
 	WarmupAttack()
 

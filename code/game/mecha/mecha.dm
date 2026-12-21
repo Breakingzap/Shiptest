@@ -310,7 +310,7 @@
 	if(user != occupant)
 		return 0
 	if(user && ismob(user))
-		if(!user.incapacitated())
+		if(!user.is_incapacitated())
 			return 1
 	return 0
 
@@ -452,7 +452,7 @@
 		var/lights_energy_drain = 2
 		use_power(lights_energy_drain)
 
-	if(!enclosed && occupant?.incapacitated()) //no sides mean it's easy to just sorta fall out if you're incapacitated.
+	if(!enclosed && occupant?.is_incapacitated()) //no sides mean it's easy to just sorta fall out if you're incapacitated.
 		visible_message(span_warning("[occupant] tumbles out of the cockpit!"))
 		go_out() //Maybe we should install seat belts?
 
@@ -500,7 +500,7 @@
 	if(phasing)
 		occupant_message(span_warning("Unable to interact with objects while phasing."))
 		return
-	if(user.incapacitated())
+	if(user.is_incapacitated())
 		return
 	if(construction_state)
 		occupant_message(span_warning("Maintenance protocols in effect."))
@@ -572,7 +572,7 @@
 		occupant_message(span_warning("Air port connection has been severed!"))
 		log_message("Lost connection to gas port.", LOG_MECHA)
 
-/obj/mecha/Process_Spacemove(movement_dir = 0)
+/obj/mecha/Process_Spacemove(movement_dir = 0, continuous_move = FALSE)
 	. = ..()
 	if(.)
 		return TRUE
@@ -941,7 +941,7 @@
 		. = t_air.return_temperature()
 
 /obj/mecha/MouseDrop_T(mob/M, mob/user)
-	if((user != M) || user.incapacitated() || !Adjacent(user))
+	if((user != M) || user.is_incapacitated() || !Adjacent(user))
 		return
 	if(!ishuman(user)) // no silicons or drones in mechas.
 		return
@@ -1320,12 +1320,12 @@ GLOBAL_VAR_INIT(year_integer, text2num(year)) // = 2013???
 		charging = FALSE
 		return
 	cell.use(charge_power_consume)
-	walk_towards(src, charge_target, 0.7)
+	GLOB.move_manager.home_onto(src, charge_target, 0.7)
 	sleep(get_dist(src, charge_target) * 0.7)
 	charge_end()
 
 /obj/mecha/proc/charge_end()
-	walk(src,0)
+	GLOB.move_manager.stop_looping(src)
 	charging = FALSE
 
 /// Sets the direction of the mecha and all of its occcupents, required for FOV. Alternatively one could make a recursive contents registration and register topmost direction changes in the fov component

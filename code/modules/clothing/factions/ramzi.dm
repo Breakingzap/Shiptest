@@ -176,6 +176,7 @@
 	item_state = "hardsuit1-ramzielite"
 	max_heat_protection_temperature = FIRE_IMMUNITY_MAX_TEMP_PROTECT
 	armor = list("melee" = 50, "bullet" = 60, "laser" = 40, "energy" = 40, "bomb" = 35, "bio" = 100, "rad" = 60, "fire" = 100, "acid" = 80, "wound" = 30)
+	supports_variations = null
 
 /obj/item/clothing/suit/space/hardsuit/syndi/ramzi/elite
 	name = "elite rust-red hardsuit"
@@ -246,8 +247,8 @@
 	unique_reskin = null
 
 /obj/item/clothing/head/helmet/ramzi
-	name = "\improper Ramzi Clique reinforced welding helmet"
-	desc = "A heavy, reinforced welding helmet with significant frontal plating. The welding visor seems to be useless now."
+	name = "\improper Ramzi Clique reinforced helmet"
+	desc = "A heavy, reinforced helmet with significant frontal plating built from used to be a welding helmet. The welding visor seems to be useless now."
 	icon = 'icons/obj/clothing/faction/ramzi/head.dmi'
 	mob_overlay_icon = 'icons/mob/clothing/faction/ramzi/head.dmi'
 	icon_state = "ramzi_welder"

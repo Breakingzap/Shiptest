@@ -71,7 +71,7 @@
 		deconstruct(FALSE)
 
 /obj/structure/transit_tube_pod/container_resist_act(mob/living/user)
-	if(!user.incapacitated())
+	if(!user.is_incapacitated())
 		empty_pod()
 		return
 	if(!moving)
@@ -89,7 +89,7 @@
 		M.forceMove(location)
 	update_appearance()
 
-/obj/structure/transit_tube_pod/Process_Spacemove()
+/obj/structure/transit_tube_pod/Process_Spacemove(movement_dir = 0, continuous_move = FALSE)
 	if(moving) //No drifting while moving in the tubes
 		return TRUE
 	else

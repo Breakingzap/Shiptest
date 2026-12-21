@@ -1,4 +1,5 @@
 /mob/living/carbon/human/Initialize()
+	hold_icons()
 	add_verb(src, /mob/living/proc/mob_sleep)
 	add_verb(src, /mob/living/proc/toggle_resting)
 
@@ -24,6 +25,7 @@
 	AddComponent(/datum/component/personal_crafting)
 	AddComponent(/datum/component/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
 	GLOB.human_list += src
+	release_icons()
 
 /mob/living/carbon/human/proc/setup_human_dna()
 	//initialize dna. for spawned humans; overwritten by other code
@@ -648,7 +650,7 @@
 			return FALSE
 
 		if (target.stat == DEAD || HAS_TRAIT(target, TRAIT_FAKEDEATH))
-			to_chat(src, span_warning("[target.name] is dead!"))
+			to_chat(src, span_warning("[target] is dead!"))
 			return FALSE
 
 		if (is_mouth_covered())
@@ -656,7 +658,7 @@
 			return FALSE
 
 		if (target.is_mouth_covered())
-			to_chat(src, span_warning("Remove [p_their()] mask first!"))
+			to_chat(src, span_warning("Remove [target.p_their()] mask first!"))
 			return FALSE
 
 		if (!getorganslot(ORGAN_SLOT_LUNGS))
@@ -667,8 +669,8 @@
 			to_chat(src, span_warning("You do not breathe, so you cannot perform CPR!"))
 			return FALSE
 
-		visible_message(span_notice("[src] is trying to perform CPR on [target.name]!"), \
-						span_notice("You try to perform CPR on [target.name]... Hold still!"))
+		visible_message(span_notice("[src] is trying to perform CPR on [target]!"), \
+						span_notice("You try to perform CPR on [target]... Hold still!"))
 
 		if (!do_after(src, delay = panicking ? CPR_PANIC_SPEED : (3 SECONDS), target = target))
 			to_chat(src, span_warning("You fail to perform CPR on [target]!"))
@@ -677,7 +679,7 @@
 		if (target.health > target.crit_threshold)
 			return FALSE
 
-		visible_message(span_notice("[src] performs CPR on [target.name]!"), span_notice("You perform CPR on [target.name]."))
+		visible_message(span_notice("[src] performs CPR on [target]!"), span_notice("You perform CPR on [target]."))
 		SEND_SIGNAL(src, COMSIG_ADD_MOOD_EVENT, "perform_cpr", /datum/mood_event/perform_cpr)
 		log_combat(src, target, "CPRed")
 
@@ -1192,7 +1194,7 @@
 	return ishuman(target) && target.body_position == LYING_DOWN
 
 /mob/living/carbon/human/proc/fireman_carry(mob/living/carbon/target)
-	if(!can_be_firemanned(target) || incapacitated(IGNORE_GRAB))
+	if(!can_be_firemanned(target) || is_incapacitated(IGNORE_GRAB))
 		to_chat(src, span_warning("You can't fireman carry [target] while [target.p_they()] [target.p_are()] standing!"))
 		return
 
@@ -1200,21 +1202,21 @@
 	var/skills_space = "" //cobby told me to do this
 	if(HAS_TRAIT(src, TRAIT_QUICKER_CARRY))
 		carrydelay = 3 SECONDS
-		skills_space = "expertly"
+		skills_space = "expertly "
 	else if(HAS_TRAIT(src, TRAIT_QUICK_CARRY))
 		carrydelay = 4 SECONDS
-		skills_space = "quickly"
+		skills_space = "quickly "
 
-	visible_message(span_notice("[src] starts [skills_space] lifting [target] onto their back.."),
+	visible_message(span_notice("[src] starts [skills_space]lifting [target] onto their back.."),
 	//Joe Medic starts quickly/expertly lifting Grey Tider onto their back..
-	span_notice("[carrydelay < 35 ? "Using your gloves' nanochips, you" : "You"] [skills_space] start to lift [target] onto your back[carrydelay == 40 ? ", while assisted by the nanochips in your gloves.." : "..."]"))
+	span_notice("[carrydelay < 35 ? "Using your gloves' nanochips, you" : "You"] [skills_space]start to lift [target] onto your back[carrydelay == 40 ? ", while assisted by the nanochips in your gloves.." : "..."]"))
 	//(Using your gloves' nanochips, you/You) (/quickly/expertly) start to lift Grey Tider onto your back(, while assisted by the nanochips in your gloves../...)
 	if(!do_after(src, carrydelay, target))
 		to_chat(src, span_warning("You can't fireman carry [target] while they're standing!"))
 		return
 
 	//Second check to make sure they're still valid to be carried
-	if(!can_be_firemanned(target) || incapacitated(IGNORE_GRAB) || target.buckled)
+	if(!can_be_firemanned(target) || is_incapacitated(IGNORE_GRAB) || target.buckled)
 		to_chat(src, span_warning("You can't fireman carry [target] while they're standing!"))
 		return
 
@@ -1232,18 +1234,18 @@
 	var/skills_space = "" //cobby told me to do this
 	if(HAS_TRAIT(src, TRAIT_QUICKER_CARRY))
 		carrydelay = 10
-		skills_space = "expertly"
+		skills_space = "expertly "
 	else if(HAS_TRAIT(src, TRAIT_QUICK_CARRY))
 		carrydelay = 15
-		skills_space = "quickly"
-	if(!incapacitated(FALSE, TRUE))
-		visible_message(span_notice("[src] starts [skills_space] scooping [target] into their arms.."),
+		skills_space = "quickly "
+	if(!is_incapacitated(FALSE, TRUE))
+		visible_message(span_notice("[src] starts [skills_space]scooping [target] into their arms.."),
 		//Joe Medic starts quickly/expertly scooping Grey Tider into their arms..
-		span_notice("[carrydelay < 11 ? "Using your gloves' nanochips, you" : "You"] [skills_space] start to scoop [target] into your arms[carrydelay == 15 ? ", while assisted by the nanochips in your gloves.." : "..."]"))
+		span_notice("[carrydelay < 11 ? "Using your gloves' nanochips, you" : "You"] [skills_space]start to scoop [target] into your arms[carrydelay == 15 ? ", while assisted by the nanochips in your gloves.." : "..."]"))
 		//(Using your gloves' nanochips, you/You) ( /quickly/expertly) start to scoop Grey Tider into your arms(, while assisted by the nanochips in your gloves../...)
 		if(do_after(src, carrydelay, target))
 			//Second check to make sure they're still valid to be carried
-			if(!incapacitated(FALSE, TRUE) && !target.buckled)
+			if(!is_incapacitated(FALSE, TRUE) && !target.buckled)
 				buckle_mob(target, TRUE, TRUE, 90, 1, 0)
 				return TRUE
 		visible_message(span_warning("[src] fails to scoop [target]!"))
@@ -1255,7 +1257,7 @@
 			if(can_piggyback(target))
 				if(target.buckled)
 					target.buckled.unbuckle_mob(target)
-				if(target.incapacitated(FALSE, TRUE) || incapacitated(FALSE, TRUE))
+				if(target.is_incapacitated(FALSE, TRUE) || is_incapacitated(FALSE, TRUE))
 					target.visible_message(span_warning("[target] can't hang onto [src]!"))
 					return
 				buckle_mob(target, TRUE, TRUE, FALSE, 0, 2)

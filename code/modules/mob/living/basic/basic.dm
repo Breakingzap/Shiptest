@@ -148,6 +148,9 @@
 		return
 	AddElement(/datum/element/basic_body_temp_sensetive, minimum_survivable_temperature, maximum_survivable_temperature, unsuitable_cold_damage, unsuitable_heat_damage, mapload)
 
+/mob/living/basic/hurt_by_chill(floor_temperature)
+	return unsuitable_cold_damage && minimum_survivable_temperature > floor_temperature
+
 /mob/living/basic/Destroy()
 	GLOB.basic_mobs_awaiting_level -= src
 	return ..()
@@ -179,6 +182,9 @@ GLOBAL_LIST_EMPTY(basic_mobs_awaiting_level)
 	if(armor)
 		return armor.getRating(type)
 	return FALSE
+
+/mob/living/basic/life_can_slow_down()
+	return ai_controller?.ai_status == AI_STATUS_IDLE
 
 /mob/living/basic/Life(seconds_per_tick = SSMOBS_DT, times_fired)
 	. = ..()
